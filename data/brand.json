@@ -1,0 +1,21 @@
+{
+  "channel": {
+    "name": "Told You So Tales",
+    "handle": "@ToldYouSoTales",
+    "tiktok_username": "toldyousotales",
+    "tagline": "They laughed. Then science happened.",
+    "promise": "60-second true stories where the person everyone mocked turns out to be right - and the real science, history or trick behind it.",
+    "voice": "calm, slightly amused storyteller",
+    "colors": {"bg": "#101826", "accent": "#FFD23F", "text": "#FFFFFF", "accent2": "#FF5A36"}
+  },
+  "name_alternatives": ["Laughed At Legends", "The Quiet Genius", "Proven Right Stories", "Odd Fix Files"],
+  "youtube": {
+    "description": "They laughed at the inventor. They mocked the sailor. They fired the engineer.\nThen they found out why.\n\nTold You So Tales tells 60-second true stories about clever people, strange tricks and forgotten inventions - and the real science, history and psychology behind them.\n\nNew short every day. Subscribe so you're never the one laughing.",
+    "keywords": "history, science, engineering, inventions, true stories, facts, psychology, pirates, ancient history, short stories, did you know",
+    "links": []
+  },
+  "tiktok": {
+    "bio": "They laughed. Then science happened. 🧠\nTrue stories in 60s. New every day."
+  },
+  "first_pinned_comment": "Which story should we tell next? Drop a weird fact below 👇"
+}

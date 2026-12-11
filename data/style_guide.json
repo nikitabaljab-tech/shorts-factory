@@ -1,0 +1,61 @@
+{
+  "source_channel": "@RicksClips3000",
+  "updated": "2026-12-11",
+  "updated_by": "analyst (initial manual seed from 12 top shorts)",
+  "channel_stats": {
+    "subscribers": 239000,
+    "total_views": 491902661,
+    "created": "2025-08-26",
+    "top_views": "10M-36M per short"
+  },
+  "format": {
+    "length_seconds": "40-66",
+    "word_count": "120-170",
+    "language": "English, simple spoken American English, 5th-grade vocabulary",
+    "narration": "one calm, slightly amused male storyteller voice; fast but clear (~160 wpm); dialogue lines are read by the narrator inside quotes",
+    "visuals": "one illustrated scene per sentence or two, changes every 2-4 seconds, slow zoom; vertical 9:16",
+    "captions": "big bold word-by-word captions in the middle of the screen"
+  },
+  "formula": [
+    "COLD OPEN (0-3s): start mid-action with one absurd, specific deed. 'He poured cooking oil into the sea...', 'They painted the jail cell pink...', 'He saw gaps into a railroad every 39 ft.' No intro, no 'did you know'.",
+    "MOCKERY / DOUBT (3-15s): someone powerful (captain, boss, emperor, rival, guards, police) laughs at the hero or calls it stupid. Give them one short, funny line of dialogue.",
+    "STAKES (10-20s): establish what is on the line: a race, pirates, an army, a million dollars, a family's home.",
+    "ESCALATION (15-45s): time skips ('Weeks later', 'Then summer comes', 'By midnight'), the hero looks more and more wrong, the mockers look more and more right. Small concrete sensory details (coin fits in the gap, fridge blocks the back door).",
+    "TURN (40-50s): the moment of truth arrives. The mocker's 'perfect' version fails spectacularly.",
+    "REVEAL with 'You see,' (45-60s): explain the real science / history / psychology / economics trick in 2-3 sentences using an everyday analogy (blowing on soup, elevator buttons, hairpin turn in a car).",
+    "PAYOFF + LOOP (last 3s): ironic consequence for the mocker, and the last sentence is cut off mid-phrase so it flows back into the first line when the short loops (e.g. 'Leave someone in any longer, and it does the exact' -> loops)."
+  ],
+  "signature_phrases": ["You see,", "So,", "But then", "Wait, what?", "Now here's the weird part.", "Weeks later,", "Meanwhile,"],
+  "title_patterns": [
+    "The [Object] That [Did Surprising Thing]  (The Ancient Jar That Warned an Empire - 36M)",
+    "Why [Perfect/Normal Thing] Doesn't Work  (Why Perfect Railroads Don't Work - 33M)",
+    "Why [Group] [Did Strange Thing]  (Why Sailors Carried Storm Oil - 17M, Why Cashiers Keep Winning The Lottery - 13M)",
+    "The Job Nobody Wants in [Country]  (19M)",
+    "How One [Small Thing] Stopped/Rigged [Big Thing]  (How One Cart Stopped an Entire Army - 11M, How a Mirror Rigged a Horse Race)",
+    "Levels of [Thing]  (Levels of Pirate Cannonballs - 10M)",
+    "The [Adjective] [Thing] Experiment  (The Pink Prison Cell Experiment - 11M)"
+  ],
+  "title_rules": "3-8 words, Title Case, no emojis, no clickbait caps, promises a mystery the first line opens",
+  "winning_topic_buckets": [
+    "forgotten ancient inventions (Zhang Heng seismoscope, Greek fire, Roman concrete)",
+    "engineering counter-intuition (rail expansion gaps, clothoid loops, crumple zones)",
+    "maritime / pirate history tricks (storm oil, hotshot, langrage)",
+    "weird laws and loopholes (Japan pachinko exchange window, 'oidashibeya' boredom rooms)",
+    "cons, scams and how they got caught (mine salting, Benford's law, lottery stings, mirror horse race)",
+    "psychology experiments (Baker-Miller pink, hypnagogia, target fixation)",
+    "what-if sci-fi thought experiments (teleportation, uploading your brain)"
+  ],
+  "avoid": [
+    "talking-head or meta commentary ('in this video')",
+    "lists of facts without a character",
+    "facts that are false; if a detail is legend/rumor, say 'was rumored to' like the original",
+    "gore, real-victim tragedies, politics, medical advice",
+    "copying any sentence from the source channel"
+  ],
+  "visual_style": "cinematic semi-realistic digital painting, warm dramatic lighting, expressive characters, rich detail, no text, no watermark, vertical composition",
+  "posting": {
+    "per_day": 3,
+    "best_times_utc": ["14:00", "18:00", "22:00"],
+    "hashtags": ["#shorts", "#history", "#facts", "#story", "#didyouknow"]
+  }
+}

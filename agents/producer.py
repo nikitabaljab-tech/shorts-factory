@@ -1,0 +1,225 @@
+"""Producer - turns a script into a finished 1080x1920 vertical video.
+
+1. Voiceover: ElevenLabs (with per-character timestamps -> exact captions).
+2. Images: Pollinations.ai (free, no key) - one image per scene.
+3. Edit: ffmpeg slow zoom on each image, scenes cut to the voice, big
+   word-by-word captions burned in, optional quiet background music.
+
+Needs: ELEVENLABS_API_KEY. Optional: ELEVENLABS_VOICE_ID, POLLINATIONS_TOKEN.
+"""
+from __future__ import annotations
+
+import base64
+import json
+import os
+import random
+import re
+import subprocess
+import time
+import urllib.parse
+from pathlib import Path
+
+import requests
+from PIL import Image, ImageDraw
+
+from common import ASSETS, DATA, load_json
+
+W, H, FPS = 1080, 1920, 30
+VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID") or "pNInz6obpgDQGcFmaJgB"  # "Adam", premade narrator
+TTS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
+
+
+# ---------- voice ----------
+def tts(text: str, out_mp3: Path) -> dict:
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}/with-timestamps?output_format=mp3_44100_128"
+    body = {
+        "text": text,
+        "model_id": TTS_MODEL,
+        "voice_settings": {"stability": 0.45, "similarity_boost": 0.8, "style": 0.25,
+                           "use_speaker_boost": True, "speed": 1.08},
+    }
+    for attempt in range(4):
+        r = requests.post(url, json=body, timeout=180,
+                          headers={"xi-api-key": os.environ["ELEVENLABS_API_KEY"]})
+        if r.status_code == 429 or r.status_code >= 500:
+            time.sleep(10 * (attempt + 1))
+            continue
+        r.raise_for_status()
+        break
+    data = r.json()
+    out_mp3.write_bytes(base64.b64decode(data["audio_base64"]))
+    return data["alignment"]
+
+
+def words_from_alignment(al: dict) -> list[dict]:
+    words, cur, start, end = [], "", None, None
+    for ch, s, e in zip(al["characters"], al["character_start_times_seconds"], al["character_end_times_seconds"]):
+        if ch.isspace():
+            if cur:
+                words.append({"w": cur, "s": start, "e": end})
+            cur, start = "", None
+            continue
+        if start is None:
+            start = s
+        cur += ch
+        end = e
+    if cur:
+        words.append({"w": cur, "s": start, "e": end})
+    return words
+
+
+# ---------- images ----------
+def fallback_image(path: Path, seed: int) -> None:
+    rnd = random.Random(seed)
+    a = [rnd.randint(10, 80) for _ in range(3)]
+    b = [rnd.randint(90, 200) for _ in range(3)]
+    img = Image.new("RGB", (W, H))
+    d = ImageDraw.Draw(img)
+    for y in range(H):
+        t = y / H
+        d.line([(0, y), (W, y)], fill=tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3)))
+    img.save(path, quality=92)
+
+
+def gen_image(prompt: str, style: str, path: Path, seed: int) -> None:
+    full = f"{prompt}. {style}"
+    url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(full)
+           + f"?width={W}&height={H}&seed={seed}&nologo=true&model=flux&enhance=false")
+    headers = {}
+    if os.environ.get("POLLINATIONS_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['POLLINATIONS_TOKEN']}"
+    for attempt in range(5):
+        try:
+            r = requests.get(url, headers=headers, timeout=180)
+            if r.ok and r.headers.get("content-type", "").startswith("image"):
+                path.write_bytes(r.content)
+                Image.open(path).convert("RGB").resize((W, H)).save(path, quality=92)
+                return
+            print(f"    image http {r.status_code}, retry")
+        except requests.RequestException as e:
+            print(f"    image error {type(e).__name__}, retry")
+        time.sleep(15 * (attempt + 1))
+    print("    image failed, using gradient fallback")
+    fallback_image(path, seed)
+
+
+# ---------- captions ----------
+def ass_time(t: float) -> str:
+    cs = int(round(t * 100))
+    h, cs = divmod(cs, 360000)
+    m, cs = divmod(cs, 6000)
+    s, cs = divmod(cs, 100)
+    return f"{h}:{m:02d}:{s:02d}.{cs:02d}"
+
+
+def build_ass(words: list[dict], path: Path) -> None:
+    chunks, cur = [], []
+    for w in words:
+        cur.append(w)
+        text = " ".join(x["w"] for x in cur)
+        if len(cur) >= 3 or len(text) >= 14 or re.search(r"[.,!?;:]$", w["w"]):
+            chunks.append(cur)
+            cur = []
+    if cur:
+        chunks.append(cur)
+    header = f"""[Script Info]
+ScriptType: v4.00+
+PlayResX: {W}
+PlayResY: {H}
+WrapStyle: 0
+
+[V4+ Styles]
+Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
+Style: Cap,Anton,124,&H00FFFFFF,&H0000E5FF,&H00000000,&H80000000,0,0,0,0,100,100,1,0,1,7,3,5,60,60,0,1
+
+[Events]
+Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+"""
+    lines = []
+    for i, ch in enumerate(chunks):
+        start = ch[0]["s"]
+        end = chunks[i + 1][0]["s"] if i + 1 < len(chunks) else ch[-1]["e"] + 0.3
+        text = " ".join(x["w"] for x in ch).upper().replace("{", "").replace("}", "")
+        # pop-in animation, positioned a bit below centre
+        lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Cap,,0,0,0,,"
+                     f"{{\\pos({W // 2},{int(H * 0.62)})\\fscx80\\fscy80\\t(0,90,\\fscx100\\fscy100)}}{text}")
+    path.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
+
+
+# ---------- edit ----------
+def run(cmd: list[str]) -> None:
+    subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+
+
+def audio_duration(path: Path) -> float:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                          "-of", "default=nw=1:nk=1", str(path)], capture_output=True, text=True, check=True)
+    return float(out.stdout.strip())
+
+
+def scene_clip(img: Path, dur: float, out: Path, zoom_in: bool) -> None:
+    frames = max(1, int(round(dur * FPS)))
+    z = "min(1.0+0.00045*on,1.15)" if zoom_in else "max(1.15-0.00045*on,1.0)"
+    vf = (f"scale={int(W * 1.5)}:{int(H * 1.5)},"
+          f"zoompan=z='{z}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d={frames}:s={W}x{H}:fps={FPS},"
+          f"format=yuv420p")
+    run(["ffmpeg", "-y", "-loop", "1", "-i", str(img), "-vf", vf, "-frames:v", str(frames),
+         "-c:v", "libx264", "-preset", "veryfast", "-crf", "20", str(out)])
+
+
+def produce(script: dict, workdir: Path) -> Path:
+    workdir.mkdir(parents=True, exist_ok=True)
+    scenes = script["scenes"]
+    narr = [s["narration"].strip() for s in scenes]
+    full_text = " ".join(narr)
+
+    print("  voice...")
+    voice = workdir / "voice.mp3"
+    al = tts(full_text, voice)
+    (workdir / "alignment.json").write_text(json.dumps(al))
+    words = words_from_alignment(al)
+    total = audio_duration(voice)
+
+    # scene start times from character offsets
+    starts, offset = [], 0
+    for n in narr:
+        starts.append(al["character_start_times_seconds"][min(offset, len(al["characters"]) - 1)])
+        offset += len(n) + 1
+    starts[0] = 0.0
+    durs = [(starts[i + 1] if i + 1 < len(starts) else total) - starts[i] for i in range(len(starts))]
+
+    style = load_json(DATA / "style_guide.json", {}).get("visual_style", "cinematic digital painting")
+    base_seed = random.randint(1, 10_000_000)
+    clips = []
+    for i, (s, d) in enumerate(zip(scenes, durs)):
+        print(f"  scene {i + 1}/{len(scenes)} ({d:.1f}s)")
+        img = workdir / f"img_{i:02d}.jpg"
+        gen_image(s["image_prompt"], style, img, base_seed + i)
+        clip = workdir / f"clip_{i:02d}.mp4"
+        scene_clip(img, max(d, 0.4), clip, zoom_in=(i % 2 == 0))
+        clips.append(clip)
+        time.sleep(3)  # be polite to the free image API
+
+    concat = workdir / "concat.txt"
+    concat.write_text("".join(f"file '{c.name}'\n" for c in clips))
+    run(["ffmpeg", "-y", "-f", "concat", "-safe", "0", "-i", str(concat), "-c", "copy", str(workdir / "visual.mp4")])
+
+    build_ass(words, workdir / "captions.ass")
+
+    final = workdir / "video.mp4"
+    music = sorted((ASSETS / "music").glob("*.mp3"))
+    fonts = ASSETS / "fonts"
+    vf = f"ass={workdir / 'captions.ass'}:fontsdir={fonts}"
+    cmd = ["ffmpeg", "-y", "-i", str(workdir / "visual.mp4"), "-i", str(voice)]
+    if music:
+        cmd += ["-stream_loop", "-1", "-i", str(random.choice(music)),
+                "-filter_complex",
+                f"[0:v]{vf}[v];[2:a]volume=0.09[m];[1:a][m]amix=inputs=2:duration=first:dropout_transition=0[a]",
+                "-map", "[v]", "-map", "[a]"]
+    else:
+        cmd += ["-vf", vf, "-map", "0:v", "-map", "1:a"]
+    cmd += ["-c:v", "libx264", "-preset", "medium", "-crf", "19", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-b:a", "192k", "-t", f"{total:.2f}", "-movflags", "+faststart", str(final)]
+    run(cmd)
+    print(f"  done: {final} ({total:.1f}s)")
+    return final
