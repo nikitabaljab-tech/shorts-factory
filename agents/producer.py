@@ -35,7 +35,13 @@ TTS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
 def tts(text: str, out_mp3: Path) -> dict:
     """Returns ElevenLabs-style character alignment, whichever engine is used."""
     if os.environ.get("ELEVENLABS_API_KEY"):
-        return tts_elevenlabs(text, out_mp3)
+        try:
+            al = tts_elevenlabs(text, out_mp3)
+            print("    voice: ElevenLabs")
+            return al
+        except Exception as e:  # bad key, quota used up, outage -> still ship the video
+            print(f"    ElevenLabs failed ({type(e).__name__}: {str(e)[:200]}), using free Edge voice")
+    print("    voice: Edge (free)")
     return tts_edge(text, out_mp3)
 
 
@@ -102,8 +108,11 @@ def tts_elevenlabs(text: str, out_mp3: Path) -> dict:
         if r.status_code == 429 or r.status_code >= 500:
             time.sleep(10 * (attempt + 1))
             continue
-        r.raise_for_status()
+        if not r.ok:
+            raise RuntimeError(f"ElevenLabs HTTP {r.status_code}: {r.text[:300]}")
         break
+    else:
+        raise RuntimeError("ElevenLabs busy after 4 attempts")
     data = r.json()
     out_mp3.write_bytes(base64.b64decode(data["audio_base64"]))
     return data["alignment"]
