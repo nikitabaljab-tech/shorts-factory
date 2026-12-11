@@ -1,4 +1,10 @@
-"""Shared helpers for all agents: paths, JSON state, and the Claude call."""
+"""Shared helpers for all agents: paths, JSON state, and the LLM call.
+
+LLM backend, first one available wins:
+  ANTHROPIC_API_KEY -> Claude (best quality)
+  GEMINI_API_KEY    -> Google Gemini (free key at aistudio.google.com, no card)
+  nothing           -> Pollinations.ai text API (free, no key, lower quality)
+"""
 from __future__ import annotations
 
 import json
@@ -6,7 +12,10 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
-import anthropic
+import re
+import time
+
+import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "data"
@@ -31,12 +40,76 @@ def now_iso() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def ask_llm_json(system: str, prompt: str, schema: dict, effort: str = "high") -> dict:
+    if os.environ.get("ANTHROPIC_API_KEY"):
+        return ask_claude_json(system, prompt, schema, effort)
+    full = (f"{prompt}\n\nReturn ONLY one JSON object (no markdown, no comments) that matches "
+            f"this JSON schema exactly:\n{json.dumps(schema)}")
+    last_err = None
+    for attempt in range(4):
+        try:
+            text = _gemini(system, full) if os.environ.get("GEMINI_API_KEY") else _pollinations(system, full)
+            data = _extract_json(text)
+            missing = [k for k in schema.get("required", []) if k not in data]
+            if missing:
+                raise ValueError(f"missing keys {missing}")
+            return data
+        except Exception as e:
+            last_err = e
+            print(f"  llm attempt {attempt + 1} failed: {type(e).__name__}: {str(e)[:200]}")
+            time.sleep(15 * (attempt + 1))
+    raise RuntimeError(f"LLM failed: {last_err}")
+
+
+def _extract_json(text: str) -> dict:
+    text = text.strip()
+    text = re.sub(r"^```(?:json)?|```$", "", text, flags=re.M).strip()
+    start, end = text.find("{"), text.rfind("}")
+    return json.loads(text[start:end + 1])
+
+
+def _gemini(system: str, prompt: str) -> str:
+    model = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+    r = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        json={
+            "systemInstruction": {"parts": [{"text": system}]},
+            "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+            "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0},
+        },
+        timeout=300,
+    )
+    r.raise_for_status()
+    return "".join(p.get("text", "") for p in r.json()["candidates"][0]["content"]["parts"])
+
+
+def _pollinations(system: str, prompt: str) -> str:
+    headers = {}
+    if os.environ.get("POLLINATIONS_TOKEN"):
+        headers["Authorization"] = f"Bearer {os.environ['POLLINATIONS_TOKEN']}"
+    r = requests.post(
+        "https://text.pollinations.ai/openai",
+        headers=headers,
+        json={
+            "model": os.environ.get("POLLINATIONS_TEXT_MODEL", "openai"),
+            "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
+            "response_format": {"type": "json_object"},
+        },
+        timeout=300,
+    )
+    r.raise_for_status()
+    return r.json()["choices"][0]["message"]["content"]
+
+
 def ask_claude_json(system: str, prompt: str, schema: dict, effort: str = "high") -> dict:
     """One Claude call that must return JSON matching `schema`.
 
     Uses structured outputs, adaptive thinking (always on for this model) and the
     server-side refusal fallback, so a safety decline is retried on another model.
     """
+    import anthropic
+
     client = anthropic.Anthropic()  # reads ANTHROPIC_API_KEY
     with client.beta.messages.stream(
         model=MODEL,

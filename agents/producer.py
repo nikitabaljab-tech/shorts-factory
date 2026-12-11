@@ -5,7 +5,9 @@
 3. Edit: ffmpeg slow zoom on each image, scenes cut to the voice, big
    word-by-word captions burned in, optional quiet background music.
 
-Needs: ELEVENLABS_API_KEY. Optional: ELEVENLABS_VOICE_ID, POLLINATIONS_TOKEN.
+Voice: ElevenLabs when ELEVENLABS_API_KEY is set (best quality), otherwise the
+free Microsoft Edge neural voice (EDGE_VOICE, default en-US-AndrewMultilingualNeural).
+Optional: ELEVENLABS_VOICE_ID, POLLINATIONS_TOKEN.
 """
 from __future__ import annotations
 
@@ -31,6 +33,62 @@ TTS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
 
 # ---------- voice ----------
 def tts(text: str, out_mp3: Path) -> dict:
+    """Returns ElevenLabs-style character alignment, whichever engine is used."""
+    if os.environ.get("ELEVENLABS_API_KEY"):
+        return tts_elevenlabs(text, out_mp3)
+    return tts_edge(text, out_mp3)
+
+
+def tts_edge(text: str, out_mp3: Path) -> dict:
+    import asyncio
+
+    import edge_tts
+
+    voice = os.environ.get("EDGE_VOICE") or "en-US-AndrewMultilingualNeural"
+
+    async def run_once():
+        comm = edge_tts.Communicate(text, voice, rate="+8%", boundary="WordBoundary")
+        audio, bounds = bytearray(), []
+        async for chunk in comm.stream():
+            if chunk["type"] == "audio":
+                audio += chunk["data"]
+            elif chunk["type"] == "WordBoundary":
+                bounds.append((chunk["text"], chunk["offset"] / 1e7, (chunk["offset"] + chunk["duration"]) / 1e7))
+        return bytes(audio), bounds
+
+    for attempt in range(4):
+        try:
+            audio, bounds = asyncio.run(run_once())
+            break
+        except Exception as e:
+            print(f"    edge-tts {type(e).__name__}, retry")
+            time.sleep(10 * (attempt + 1))
+    else:
+        raise RuntimeError("edge-tts failed 4 times")
+    out_mp3.write_bytes(audio)
+
+    # Spread word timings over the characters of the original text so the rest
+    # of the pipeline (captions with punctuation, scene cuts) works unchanged.
+    starts, ends = [0.0] * len(text), [0.0] * len(text)
+    cursor, last = 0, 0.0
+    for word, s0, e0 in bounds:
+        pos = text.find(word, cursor)
+        if pos < 0:
+            continue
+        for k in range(cursor, pos):
+            starts[k] = ends[k] = last
+        n = max(1, len(word))
+        for k in range(len(word)):
+            starts[pos + k] = s0 + (e0 - s0) * k / n
+            ends[pos + k] = s0 + (e0 - s0) * (k + 1) / n
+        cursor, last = pos + len(word), e0
+    for k in range(cursor, len(text)):
+        starts[k] = ends[k] = last
+    return {"characters": list(text), "character_start_times_seconds": starts,
+            "character_end_times_seconds": ends}
+
+
+def tts_elevenlabs(text: str, out_mp3: Path) -> dict:
     url = f"https://api.elevenlabs.io/v1/text-to-speech/{VOICE_ID}/with-timestamps?output_format=mp3_44100_128"
     body = {
         "text": text,

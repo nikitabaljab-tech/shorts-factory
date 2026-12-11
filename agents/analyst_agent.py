@@ -17,7 +17,7 @@ import sys
 
 import requests
 
-from common import DATA, ask_claude_json, load_json, now_iso, save_json
+from common import DATA, ask_llm_json, load_json, now_iso, save_json
 
 API = "https://www.googleapis.com/youtube/v3"
 HANDLE = os.environ.get("REFERENCE_CHANNEL", "@RicksClips3000")
@@ -153,7 +153,7 @@ Update the style guide: keep what is still true, sharpen the formula with what t
 (which title patterns, topic buckets and story structures get the most views; what our own
 channel learned). Set "updated" to today and "updated_by" to "analyst agent".
 Then propose 30 new topics built on REAL, checkable facts."""
-    result = ask_claude_json(
+    result = ask_llm_json(
         system="You analyze short-form video performance data and turn it into precise, actionable creative rules.",
         prompt=prompt,
         schema=STYLE_SCHEMA,

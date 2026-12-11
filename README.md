@@ -20,6 +20,19 @@
 Расписание лежит в `.github/workflows/produce.yml`: 14:07, 18:07 и 22:07 UTC
 (17:07, 21:07 и 01:07 по Москве), под американскую аудиторию.
 
+## Бесплатный режим (работает без ключей)
+
+Без секретов конвейер всё равно выпускает ролики:
+- сценарии пишет бесплатный текстовый API Pollinations, а с бесплатным ключом
+  `GEMINI_API_KEY` (aistudio.google.com → Get API key, без карты) пишет Google Gemini,
+  это заметно лучше;
+- озвучка — бесплатный нейроголос Microsoft Edge;
+- картинки — Pollinations.
+
+Готовые ролики лежат во вкладке Actions → запуск → Artifacts, а с Telegram-ботом
+приходят вам в Telegram. Когда появятся деньги, добавьте `ANTHROPIC_API_KEY`
+и `ELEVENLABS_API_KEY`: конвейер сам переключится на Claude и ElevenLabs.
+
 ## Настройка (один раз, около 40 минут)
 
 ### 1. Аккаунты (только вы: нужна верификация по телефону)
@@ -37,8 +50,9 @@
 
 | Секрет | Где взять | Обязательно |
 |--------|-----------|-------------|
-| `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys | да |
-| `ELEVENLABS_API_KEY` | elevenlabs.io → Profile → API Keys | да |
+| `GEMINI_API_KEY` | aistudio.google.com → Get API key (бесплатно) | рекомендую |
+| `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys (платно) | лучшие сценарии |
+| `ELEVENLABS_API_KEY` | elevenlabs.io → Profile → API Keys (платно) | лучший голос |
 | `YOUTUBE_API_KEY` | Google Cloud → Credentials → API key (YouTube Data API v3) | для аналитика |
 | `YT_CLIENT_ID`, `YT_CLIENT_SECRET`, `YT_REFRESH_TOKEN` | `python tools/get_youtube_token.py` (инструкция внутри файла) | для автозагрузки на YouTube |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | @BotFather → новый бот; chat id через @userinfobot | рекомендую |

@@ -12,7 +12,7 @@ from __future__ import annotations
 import json
 import random
 
-from common import DATA, SCRIPT_SCHEMA, ask_claude_json, history_topics, load_json, save_json
+from common import DATA, SCRIPT_SCHEMA, ask_llm_json, history_topics, load_json, save_json
 
 RULES = """HARD RULES
 - 120-170 spoken words in total. Simple words. Present tense is fine.
@@ -58,7 +58,7 @@ def replicator() -> dict:
     topic = bank.pop(0) if bank else None
     brief = (f"Write the short about this topic from the analyst:\n{json.dumps(topic, ensure_ascii=False)}"
              if topic else "Pick the strongest unused topic from the style guide's winning buckets.")
-    script = ask_claude_json(SYSTEM, f"""{_context()}
+    script = ask_llm_json(SYSTEM, f"""{_context()}
 You are AGENT 3 - REPLICATOR. Recreate the exact winning formula of the reference channel
 (same structure, pacing, tone, title pattern) on a NEW fact.
 
@@ -88,7 +88,7 @@ but bring a fresh angle, setting or character the reference channel has not done
 
 {RULES}
 - series_name: the recurring series this episode belongs to (reuse an existing name or invent one)."""
-    script = ask_claude_json(SYSTEM, prompt, CREATOR_SCHEMA)
+    script = ask_llm_json(SYSTEM, prompt, CREATOR_SCHEMA)
     script["agent"] = "creator"
     names = {s["name"] for s in series}
     if script["series_name"] not in names:

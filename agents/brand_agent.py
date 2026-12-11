@@ -16,7 +16,7 @@ import json
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageFont
 
-from common import ASSETS, DATA, ROOT, ask_claude_json, load_json, save_json
+from common import ASSETS, DATA, ROOT, ask_llm_json, load_json, save_json
 
 OUTDIR = ROOT / "brand"
 ANTON = str(ASSETS / "fonts" / "Anton-Regular.ttf")
@@ -104,7 +104,7 @@ BRAND_SCHEMA = {
 def rebrand() -> None:
     cur = load_json(DATA / "brand.json", {})
     guide = load_json(DATA / "style_guide.json", {})
-    res = ask_claude_json(
+    res = ask_llm_json(
         "You are a YouTube/TikTok brand designer for faceless storytelling channels.",
         f"Current brand:\n{json.dumps(cur, ensure_ascii=False)}\n\nContent style:\n{json.dumps(guide, ensure_ascii=False)}\n\n"
         "Create a fresh, memorable English brand for this channel (name <= 3 words, available-looking handle, "
