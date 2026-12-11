@@ -6,6 +6,9 @@ on:
     - cron: "7 14 * * *"
     - cron: "7 18 * * *"
     - cron: "7 22 * * *"
+  push:
+    # "Run now" button: any commit that changes this file starts a production run
+    paths: [".github/run-now.txt"]
   workflow_dispatch:
     inputs:
       agent:
