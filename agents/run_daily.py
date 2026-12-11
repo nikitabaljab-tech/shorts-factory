@@ -29,7 +29,7 @@ def main() -> int:
 
     from writers import creator, replicator
 
-    share = float(os.environ.get("CREATOR_SHARE", "0.34"))  # ~1 of 3 daily videos is original
+    share = float((os.environ.get("CREATOR_SHARE") or "0.34"))  # ~1 of 3 daily videos is original
     agent = args.agent or ("creator" if random.random() < share else "replicator")
     print(f"Writer agent: {agent}")
     script = creator() if agent == "creator" else replicator()

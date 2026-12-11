@@ -50,7 +50,7 @@ def youtube(video: Path, script: dict) -> str | None:
             "defaultAudioLanguage": "en",
         },
         "status": {
-            "privacyStatus": os.environ.get("YT_PRIVACY", "public"),
+            "privacyStatus": (os.environ.get("YT_PRIVACY") or "public"),
             "selfDeclaredMadeForKids": False,
             "containsSyntheticMedia": True,
         },

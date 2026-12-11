@@ -20,7 +20,7 @@ import requests
 from common import DATA, ask_llm_json, load_json, now_iso, save_json
 
 API = "https://www.googleapis.com/youtube/v3"
-HANDLE = os.environ.get("REFERENCE_CHANNEL", "@RicksClips3000")
+HANDLE = (os.environ.get("REFERENCE_CHANNEL") or "@RicksClips3000")
 
 
 def yt(endpoint: str, **params):

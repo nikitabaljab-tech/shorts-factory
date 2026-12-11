@@ -28,7 +28,7 @@ from common import ASSETS, DATA, load_json
 
 W, H, FPS = 1080, 1920, 30
 VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID") or "pNInz6obpgDQGcFmaJgB"  # "Adam", premade narrator
-TTS_MODEL = os.environ.get("ELEVENLABS_MODEL", "eleven_multilingual_v2")
+TTS_MODEL = (os.environ.get("ELEVENLABS_MODEL") or "eleven_multilingual_v2")
 
 
 # ---------- voice ----------

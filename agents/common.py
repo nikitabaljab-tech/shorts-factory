@@ -22,7 +22,7 @@ DATA = ROOT / "data"
 OUT = ROOT / "out"
 ASSETS = ROOT / "assets"
 
-MODEL = os.environ.get("CLAUDE_MODEL", "claude-opus-5-5")
+MODEL = (os.environ.get("CLAUDE_MODEL") or "claude-opus-5-5")
 
 
 def load_json(path: Path, default):
@@ -69,7 +69,7 @@ def _extract_json(text: str) -> dict:
 
 
 def _gemini(system: str, prompt: str) -> str:
-    model = os.environ.get("GEMINI_MODEL", "gemini-flash-latest")
+    model = (os.environ.get("GEMINI_MODEL") or "gemini-flash-latest")
     r = requests.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
@@ -92,7 +92,7 @@ def _pollinations(system: str, prompt: str) -> str:
         "https://text.pollinations.ai/openai",
         headers=headers,
         json={
-            "model": os.environ.get("POLLINATIONS_TEXT_MODEL", "openai"),
+            "model": (os.environ.get("POLLINATIONS_TEXT_MODEL") or "openai"),
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": prompt}],
             "response_format": {"type": "json_object"},
         },
