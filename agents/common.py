@@ -45,19 +45,27 @@ def ask_llm_json(system: str, prompt: str, schema: dict, effort: str = "high") -
         return ask_claude_json(system, prompt, schema, effort)
     full = (f"{prompt}\n\nReturn ONLY one JSON object (no markdown, no comments) that matches "
             f"this JSON schema exactly:\n{json.dumps(schema)}")
+    # Each attempt uses the next backend: Gemini models first (when a key exists),
+    # then the free Pollinations API, so one overloaded service can't stop a run.
+    plan = []
+    if os.environ.get("GEMINI_API_KEY"):
+        main = os.environ.get("GEMINI_MODEL") or "gemini-flash-latest"
+        plan += [("gemini", main), ("gemini", "gemini-flash-lite-latest"), ("gemini", main)]
+    plan += [("pollinations", None), ("pollinations", None)]
     last_err = None
-    for attempt in range(4):
+    for attempt, (backend, model) in enumerate(plan):
         try:
-            text = _gemini(system, full) if os.environ.get("GEMINI_API_KEY") else _pollinations(system, full)
+            text = _gemini(system, full, model) if backend == "gemini" else _pollinations(system, full)
             data = _extract_json(text)
             missing = [k for k in schema.get("required", []) if k not in data]
             if missing:
                 raise ValueError(f"missing keys {missing}")
+            print(f"  llm: {backend} {model or ''}".rstrip())
             return data
         except Exception as e:
             last_err = e
-            print(f"  llm attempt {attempt + 1} failed: {type(e).__name__}: {str(e)[:200]}")
-            time.sleep(15 * (attempt + 1))
+            print(f"  llm attempt {attempt + 1} ({backend} {model or ''}) failed: {type(e).__name__}: {str(e)[:200]}")
+            time.sleep(10 * (attempt + 1))
     raise RuntimeError(f"LLM failed: {last_err}")
 
 
@@ -68,8 +76,7 @@ def _extract_json(text: str) -> dict:
     return json.loads(text[start:end + 1])
 
 
-def _gemini(system: str, prompt: str) -> str:
-    model = (os.environ.get("GEMINI_MODEL") or "gemini-flash-latest")
+def _gemini(system: str, prompt: str, model: str) -> str:
     r = requests.post(
         f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
         headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
