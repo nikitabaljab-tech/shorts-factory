@@ -151,26 +151,30 @@ def fallback_image(path: Path, seed: int) -> None:
     img.save(path, quality=92)
 
 
-def gen_image(prompt: str, style: str, path: Path, seed: int) -> None:
+def gen_image(prompt: str, style: str, path: Path, seed: int, budget_s: float = 150) -> bool:
+    """Free Pollinations image. Returns False (and writes nothing) if it could not
+    get one within budget_s seconds, so the caller can reuse another background."""
     full = f"{prompt}. {style}"
     url = ("https://image.pollinations.ai/prompt/" + urllib.parse.quote(full)
            + f"?width={W}&height={H}&seed={seed}&nologo=true&model=flux&enhance=false")
     headers = {}
     if os.environ.get("POLLINATIONS_TOKEN"):
         headers["Authorization"] = f"Bearer {os.environ['POLLINATIONS_TOKEN']}"
-    for attempt in range(5):
+    deadline = time.time() + budget_s
+    attempt = 0
+    while time.time() < deadline:
+        attempt += 1
         try:
-            r = requests.get(url, headers=headers, timeout=180)
+            r = requests.get(url, headers=headers, timeout=max(10, min(90, deadline - time.time())))
             if r.ok and r.headers.get("content-type", "").startswith("image"):
                 path.write_bytes(r.content)
                 Image.open(path).convert("RGB").resize((W, H)).save(path, quality=92)
-                return
-            print(f"    image http {r.status_code}, retry")
+                return True
+            print(f"    image http {r.status_code} (try {attempt})")
         except requests.RequestException as e:
-            print(f"    image error {type(e).__name__}, retry")
-        time.sleep(15 * (attempt + 1))
-    print("    image failed, using gradient fallback")
-    fallback_image(path, seed)
+            print(f"    image error {type(e).__name__} (try {attempt})")
+        time.sleep(min(8 * attempt, max(0, deadline - time.time())))
+    return False
 
 
 # ---------- captions ----------
@@ -263,13 +267,20 @@ def produce(script: dict, workdir: Path) -> Path:
     style = load_json(DATA / "style_guide.json", {}).get("background_style", BG_STYLE)
     cast = {c["name"]: c for c in script.get("cast", [])}
     base_seed = random.randint(1, 10_000_000)
-    clips = []
+    clips, last_bg = [], None
     for i, (s, d) in enumerate(zip(scenes, durs)):
         d = max(d, 0.4)
         names = ", ".join(f"{c['name']}:{c.get('action')}" for c in s.get("characters", []))
         print(f"  scene {i + 1}/{len(scenes)} ({d:.1f}s) {names}")
         img = workdir / f"bg_{i:02d}.jpg"
-        gen_image(s.get("background_prompt") or s.get("image_prompt", ""), style, img, base_seed + i)
+        if not gen_image(s.get("background_prompt") or s.get("image_prompt", ""), style, img, base_seed + i):
+            if last_bg:
+                print("    image failed, reusing previous background")
+                img = last_bg
+            else:
+                print("    image failed, using gradient background")
+                fallback_image(img, base_seed + i)
+        last_bg = img
         clip = workdir / f"clip_{i:02d}.mp4"
         render_scene(img, s, cast, d, [(0.0, d)], clip, zoom_in=(i % 2 == 0))
         clips.append(clip)
