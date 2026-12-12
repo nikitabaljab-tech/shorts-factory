@@ -20,8 +20,17 @@ RULES = """HARD RULES
 - Build on a REAL fact. If it is a legend or rumor, say so inside the story ("was rumored to").
 - Never copy sentences from the reference examples; they show rhythm only.
 - The last sentence is cut off mid-phrase so the short loops back into the first line.
-- 8-16 scenes. Each image_prompt describes ONE clear moment: who, what, where, camera angle,
-  mood, era. No text, letters, logos or real celebrity faces in images.
+- 10-16 scenes, a new scene every 3-6 seconds of speech.
+- VISUAL STYLE: every person is a flat 2D cartoon with a big white round head (our fixed house style),
+  drawn by our animator. Define them once in "cast" (1-4 people) with clothes colour, headwear, robe or legs.
+  Pick headwear that tells who they are (crown = emperor/king, helmet = soldier/guard, pirate_hat, hard_hat =
+  engineer/worker, police_cap, chef_hat, scholar_hat = scientist/teacher, hair_bun = ancient Chinese/Japanese
+  official, top_hat = rich man/1800s gentleman, cap = modern guy).
+- In each scene stage 0-3 cast members with an expression and action that ACT OUT the line: mockers "laugh",
+  the boss is "angry" or "smug", the hero is "determined" or "talk"/"point", disasters get "shocked"/"panic".
+  Set speaking=true only for the character whose quoted words are in that scene.
+- background_prompt = the EMPTY location and important objects only (e.g. "palace throne room with a giant
+  bronze jar with eight golden dragons"), never people. No text, letters or logos.
 - Hashtags: 3-5, always include #shorts. Tags: 8-12 plain keywords.
 - Title: 3-8 words, follows one of the winning title patterns."""
 

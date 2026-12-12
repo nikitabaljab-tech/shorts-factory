@@ -27,6 +27,9 @@ from PIL import Image, ImageDraw
 from common import ASSETS, DATA, load_json
 
 W, H, FPS = 1080, 1920, 30
+BG_STYLE = ("stylized 3D cartoon environment, game-like render, soft warm cinematic lighting, rich detail, "
+            "vertical 9:16 composition, empty scene with no people and no characters, open floor space in the "
+            "lower half, no text, no letters, no watermark")
 VOICE_ID = os.environ.get("ELEVENLABS_VOICE_ID") or "pNInz6obpgDQGcFmaJgB"  # "Adam", premade narrator
 TTS_MODEL = (os.environ.get("ELEVENLABS_MODEL") or "eleven_multilingual_v2")
 
@@ -184,7 +187,7 @@ def build_ass(words: list[dict], path: Path) -> None:
     for w in words:
         cur.append(w)
         text = " ".join(x["w"] for x in cur)
-        if len(cur) >= 3 or len(text) >= 14 or re.search(r"[.,!?;:]$", w["w"]):
+        if len(cur) >= 2 or len(text) >= 10 or re.search(r"[.,!?;:]$", w["w"]):
             chunks.append(cur)
             cur = []
     if cur:
@@ -197,7 +200,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: Cap,Anton,124,&H00FFFFFF,&H0000E5FF,&H00000000,&H80000000,0,0,0,0,100,100,1,0,1,7,3,5,60,60,0,1
+Style: Cap,Nunito Black,96,&H00FFFFFF,&H0000E5FF,&H00000000,&H64000000,0,0,0,0,100,100,0,0,1,8,4,5,60,60,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
@@ -206,10 +209,10 @@ Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
     for i, ch in enumerate(chunks):
         start = ch[0]["s"]
         end = chunks[i + 1][0]["s"] if i + 1 < len(chunks) else ch[-1]["e"] + 0.3
-        text = " ".join(x["w"] for x in ch).upper().replace("{", "").replace("}", "")
-        # pop-in animation, positioned a bit below centre
+        text = " ".join(x["w"] for x in ch).lower().replace("{", "").replace("}", "").replace('"', "")
+        # small pop-in, centred low over the characters (house caption style)
         lines.append(f"Dialogue: 0,{ass_time(start)},{ass_time(end)},Cap,,0,0,0,,"
-                     f"{{\\pos({W // 2},{int(H * 0.62)})\\fscx80\\fscy80\\t(0,90,\\fscx100\\fscy100)}}{text}")
+                     f"{{\\pos({W // 2},{int(H * 0.69)})\\fscx88\\fscy88\\t(0,80,\\fscx100\\fscy100)}}{text}")
     path.write_text(header + "\n".join(lines) + "\n", encoding="utf-8")
 
 
@@ -224,7 +227,7 @@ def audio_duration(path: Path) -> float:
     return float(out.stdout.strip())
 
 
-def scene_clip(img: Path, dur: float, out: Path, zoom_in: bool) -> None:
+def scene_clip_static(img: Path, dur: float, out: Path, zoom_in: bool) -> None:
     frames = max(1, int(round(dur * FPS)))
     z = "min(1.0+0.00045*on,1.15)" if zoom_in else "max(1.15-0.00045*on,1.0)"
     vf = (f"scale={int(W * 1.5)}:{int(H * 1.5)},"
@@ -255,15 +258,20 @@ def produce(script: dict, workdir: Path) -> Path:
     starts[0] = 0.0
     durs = [(starts[i + 1] if i + 1 < len(starts) else total) - starts[i] for i in range(len(starts))]
 
-    style = load_json(DATA / "style_guide.json", {}).get("visual_style", "cinematic digital painting")
+    from animator import render_scene
+
+    style = load_json(DATA / "style_guide.json", {}).get("background_style", BG_STYLE)
+    cast = {c["name"]: c for c in script.get("cast", [])}
     base_seed = random.randint(1, 10_000_000)
     clips = []
     for i, (s, d) in enumerate(zip(scenes, durs)):
-        print(f"  scene {i + 1}/{len(scenes)} ({d:.1f}s)")
-        img = workdir / f"img_{i:02d}.jpg"
-        gen_image(s["image_prompt"], style, img, base_seed + i)
+        d = max(d, 0.4)
+        names = ", ".join(f"{c['name']}:{c.get('action')}" for c in s.get("characters", []))
+        print(f"  scene {i + 1}/{len(scenes)} ({d:.1f}s) {names}")
+        img = workdir / f"bg_{i:02d}.jpg"
+        gen_image(s.get("background_prompt") or s.get("image_prompt", ""), style, img, base_seed + i)
         clip = workdir / f"clip_{i:02d}.mp4"
-        scene_clip(img, max(d, 0.4), clip, zoom_in=(i % 2 == 0))
+        render_scene(img, s, cast, d, [(0.0, d)], clip, zoom_in=(i % 2 == 0))
         clips.append(clip)
         time.sleep(3)  # be polite to the free image API
 

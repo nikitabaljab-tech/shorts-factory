@@ -25,7 +25,15 @@
     "REVEAL with 'You see,' (45-60s): explain the real science / history / psychology / economics trick in 2-3 sentences using an everyday analogy (blowing on soup, elevator buttons, hairpin turn in a car).",
     "PAYOFF + LOOP (last 3s): ironic consequence for the mocker, and the last sentence is cut off mid-phrase so it flows back into the first line when the short loops (e.g. 'Leave someone in any longer, and it does the exact' -> loops)."
   ],
-  "signature_phrases": ["You see,", "So,", "But then", "Wait, what?", "Now here's the weird part.", "Weeks later,", "Meanwhile,"],
+  "signature_phrases": [
+    "You see,",
+    "So,",
+    "But then",
+    "Wait, what?",
+    "Now here's the weird part.",
+    "Weeks later,",
+    "Meanwhile,"
+  ],
   "title_patterns": [
     "The [Object] That [Did Surprising Thing]  (The Ancient Jar That Warned an Empire - 36M)",
     "Why [Perfect/Normal Thing] Doesn't Work  (Why Perfect Railroads Don't Work - 33M)",
@@ -52,10 +60,21 @@
     "gore, real-victim tragedies, politics, medical advice",
     "copying any sentence from the source channel"
   ],
-  "visual_style": "cinematic semi-realistic digital painting, warm dramatic lighting, expressive characters, rich detail, no text, no watermark, vertical composition",
+  "visual_style": "flat 2D cartoon characters with big white round heads, simple faces, thick black outlines and stick limbs (drawn by our animator), acting out every line over detailed stylized 3D-render backgrounds; captions 1-2 lowercase words in a heavy rounded white font with black outline",
   "posting": {
     "per_day": 3,
-    "best_times_utc": ["14:00", "18:00", "22:00"],
-    "hashtags": ["#shorts", "#history", "#facts", "#story", "#didyouknow"]
-  }
+    "best_times_utc": [
+      "14:00",
+      "18:00",
+      "22:00"
+    ],
+    "hashtags": [
+      "#shorts",
+      "#history",
+      "#facts",
+      "#story",
+      "#didyouknow"
+    ]
+  },
+  "background_style": "stylized 3D cartoon environment, game-like render, soft warm cinematic lighting, rich detail, vertical 9:16 composition, empty scene with no people and no characters, open floor space in the lower half, no text, no letters, no watermark"
 }

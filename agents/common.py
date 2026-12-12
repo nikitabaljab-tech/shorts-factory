@@ -142,22 +142,57 @@ def ask_claude_json(system: str, prompt: str, schema: dict, effort: str = "high"
 
 
 # JSON schema every script-writing agent must return.
+EXPRESSIONS = ["neutral", "happy", "laugh", "angry", "shocked", "smug", "sad", "worried", "determined"]
+ACTIONS = ["idle", "talk", "laugh", "point", "panic", "walk", "shrug", "cheer", "facepalm"]
+HEADWEAR = ["none", "short_hair", "hair_bun", "cap", "crown", "helmet", "top_hat", "hard_hat",
+            "pirate_hat", "scholar_hat", "chef_hat", "bandana", "police_cap", "long_hair"]
+
 SCRIPT_SCHEMA = {
     "type": "object",
     "properties": {
         "title": {"type": "string", "description": "YouTube title, 3-8 words, Title Case"},
         "topic_key": {"type": "string", "description": "short unique slug of the underlying fact, e.g. 'storm-oil'"},
         "fact_check": {"type": "string", "description": "1-2 sentences: the real fact the story is built on and how sure we are"},
+        "cast": {
+            "type": "array",
+            "description": "1-4 cartoon characters of this story (white round head stick-figure style)",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "name": {"type": "string", "description": "short id, e.g. 'Inventor', 'Emperor', 'Guard'"},
+                    "outfit_color": {"type": "string", "description": "hex colour of clothes, e.g. #2f5fb3"},
+                    "headwear": {"type": "string", "enum": HEADWEAR},
+                    "robe": {"type": "boolean", "description": "true = long robe/dress to the ground, false = body + legs"},
+                },
+                "required": ["name", "outfit_color", "headwear", "robe"],
+                "additionalProperties": False,
+            },
+        },
         "scenes": {
             "type": "array",
-            "description": "8-16 scenes; narration of all scenes joined is the full voiceover",
+            "description": "10-16 scenes; narration of all scenes joined is the full voiceover",
             "items": {
                 "type": "object",
                 "properties": {
                     "narration": {"type": "string", "description": "1-2 spoken sentences"},
-                    "image_prompt": {"type": "string", "description": "English visual description of this moment, no text in image"},
+                    "background_prompt": {"type": "string", "description": "English description of the EMPTY location/props for this moment, no people"},
+                    "characters": {
+                        "type": "array",
+                        "description": "0-3 cast members visible in this scene, left to right",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "name": {"type": "string"},
+                                "expression": {"type": "string", "enum": EXPRESSIONS},
+                                "action": {"type": "string", "enum": ACTIONS},
+                                "speaking": {"type": "boolean", "description": "true if this character's own words are in this scene's narration"},
+                            },
+                            "required": ["name", "expression", "action", "speaking"],
+                            "additionalProperties": False,
+                        },
+                    },
                 },
-                "required": ["narration", "image_prompt"],
+                "required": ["narration", "background_prompt", "characters"],
                 "additionalProperties": False,
             },
         },
@@ -165,7 +200,7 @@ SCRIPT_SCHEMA = {
         "hashtags": {"type": "array", "items": {"type": "string"}},
         "tags": {"type": "array", "items": {"type": "string"}},
     },
-    "required": ["title", "topic_key", "fact_check", "scenes", "description", "hashtags", "tags"],
+    "required": ["title", "topic_key", "fact_check", "cast", "scenes", "description", "hashtags", "tags"],
     "additionalProperties": False,
 }
 
