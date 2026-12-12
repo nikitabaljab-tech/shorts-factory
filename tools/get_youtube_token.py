@@ -16,7 +16,8 @@ from google_auth_oauthlib.flow import InstalledAppFlow
 
 secret = Path(__file__).with_name("client_secret.json")
 flow = InstalledAppFlow.from_client_secrets_file(
-    str(secret), scopes=["https://www.googleapis.com/auth/youtube.upload"])
+    str(secret), scopes=["https://www.googleapis.com/auth/youtube",
+                         "https://www.googleapis.com/auth/youtube.upload"])
 creds = flow.run_local_server(port=0, prompt="consent", access_type="offline")
 cfg = json.loads(secret.read_text())
 cfg = cfg.get("installed") or cfg.get("web")

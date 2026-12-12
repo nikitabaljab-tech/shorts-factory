@@ -1,0 +1,27 @@
+name: Channel designer - restyle the YouTube channel
+
+on:
+  workflow_dispatch:
+    inputs:
+      check_only:
+        description: "Only show the current channel, change nothing"
+        type: boolean
+        default: false
+  push:
+    # "Run now" button for the channel designer
+    paths: [".github/restyle-channel.txt"]
+
+jobs:
+  restyle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python agents/channel_agent.py ${{ inputs.check_only && '--check' || '' }}
