@@ -86,5 +86,13 @@
     "topic_key": "dazzle-camouflage",
     "series": null,
     "links": {}
+  },
+  {
+    "date": "2026-12-14T23:33:56Z",
+    "agent": "replicator",
+    "title": "How One Number Caught a Millionaire",
+    "topic_key": "benford-law-fraud",
+    "series": null,
+    "links": {}
   }
 ]
