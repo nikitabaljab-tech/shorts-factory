@@ -182,5 +182,13 @@
     "topic_key": "fort-moultrie-palmetto-logs",
     "series": null,
     "links": {}
+  },
+  {
+    "date": "2026-12-19T21:33:20Z",
+    "agent": "creator",
+    "title": "Why Early Train Brakes Didn't Work",
+    "topic_key": "westinghouse-air-brake",
+    "series": "Rejected Inventions That Were Right",
+    "links": {}
   }
 ]
