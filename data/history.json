@@ -166,5 +166,13 @@
     "topic_key": "tuned-mass-damper",
     "series": null,
     "links": {}
+  },
+  {
+    "date": "2026-12-19T01:21:32Z",
+    "agent": "replicator",
+    "title": "Why Perfect Bullet Trains Don't Work",
+    "topic_key": "shinkansen-kingfisher-nose",
+    "series": null,
+    "links": {}
   }
 ]
