@@ -358,5 +358,13 @@
     "topic_key": "mongol-silk-arrow-armor",
     "series": null,
     "links": {}
+  },
+  {
+    "date": "2026-12-28T23:58:56Z",
+    "agent": "replicator",
+    "title": "Why Torpedoes Don't Hit Ships",
+    "topic_key": "torpedo-keel-break",
+    "series": null,
+    "links": {}
   }
 ]
