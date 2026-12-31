@@ -406,5 +406,13 @@
     "topic_key": "dupont-powder-mill-blowout-walls",
     "series": null,
     "links": {}
+  },
+  {
+    "date": "2026-12-31T21:06:50Z",
+    "agent": "replicator",
+    "title": "Why Mechanics Drill Holes in Cracks",
+    "topic_key": "stop-drilling-crack-arrest",
+    "series": null,
+    "links": {}
   }
 ]
