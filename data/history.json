@@ -438,5 +438,13 @@
     "topic_key": "racing-downforce-inverted-wing",
     "series": "Rejected Inventions That Were Right",
     "links": {}
+  },
+  {
+    "date": "2027-01-02T02:45:56Z",
+    "agent": "replicator",
+    "title": "Why Fast Propellers Don't Work",
+    "topic_key": "turbinia-propeller-cavitation",
+    "series": null,
+    "links": {}
   }
 ]
